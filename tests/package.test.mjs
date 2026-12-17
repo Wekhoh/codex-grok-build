@@ -64,7 +64,7 @@ test("plugin manifest and marketplace agree", () => {
   assert.equal(manifest.version, packageJson.version);
   assert.equal(
     packageJson.scripts.test,
-    "node --test tests/bridge-snapshot.test.mjs tests/model-capabilities.test.mjs tests/package.test.mjs"
+    "node --test tests/bridge-snapshot.test.mjs tests/bridge-native-result.test.mjs tests/model-capabilities.test.mjs tests/package.test.mjs"
   );
 });
 
@@ -81,6 +81,10 @@ test("bundled paths exist and stay inside the plugin", () => {
     true
   );
   assert.equal(fs.existsSync(adapter), true);
+  assert.equal(
+    fs.existsSync(path.join(pluginRoot, "scripts", "lib", "bridge-native-result.mjs")),
+    true
+  );
 });
 
 test("adapter parses and exposes the expected command surface", () => {
