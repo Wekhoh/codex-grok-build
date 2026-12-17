@@ -103,8 +103,13 @@ while Grok 4.5 exposes `high`, `medium`, and `low`. Set `GROK_MODEL` or
 The adapter runs proxy commands from a content-addressed snapshot containing
 only files tracked by the pinned official bridge commit. When the selected
 effort is valid for the model but absent from the bridge whitelist, it patches
-only the snapshot copy. It verifies the complete snapshot against the official
-tracked tree plus the expected patch before running it; ignored local files
+only the snapshot copy. The same verified snapshot checks the Grok CLI's
+structured terminal receipt for run, review and critique. A cancelled turn
+records `cancelled`, even if the CLI exits with code zero. A missing, malformed
+or unsuccessful terminal receipt fails the job. Completion requires a
+successful native turn and a final answer. The adapter verifies the complete
+snapshot against the official tracked tree and expected patches before running
+it; ignored local files
 cannot enter the runtime, and the vendor checkout remains untouched. If the
 CLI catalog is missing or does not match the running CLI version, the adapter
 falls back to the official bridge's advertised levels and prints a warning

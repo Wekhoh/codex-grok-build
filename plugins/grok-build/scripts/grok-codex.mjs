@@ -11,6 +11,7 @@ import {
   materializeTrackedSnapshot,
   parseTrackedTree
 } from "./lib/bridge-snapshot.mjs";
+import { patchHeadlessBridge, patchTrackedBridge } from "./lib/bridge-native-result.mjs";
 import {
   assertCleanBridge,
   assertSafeProjectPolicy,
@@ -500,6 +501,16 @@ function bridgeRuntime(capabilities) {
   const overrides = new Map([
     [relativeScript, Buffer.from(runtimeSource, "utf8")]
   ]);
+  for (const [relative, patch] of [
+    ["scripts/lib/grok.mjs", patchHeadlessBridge],
+    ["scripts/lib/tracked-jobs.mjs", patchTrackedBridge]
+  ]) {
+    const entry = entries.find((candidate) => candidate.relative === relative);
+    if (!entry) {
+      throw new UpdatePolicyError("Official Grok bridge is missing " + relative);
+    }
+    overrides.set(relative, Buffer.from(patch(bridgeBlobContent(entry).toString("utf8")), "utf8"));
+  }
   const expectedDigest = digestTrackedTree(
     entries,
     bridgeBlobContent,
@@ -517,8 +528,8 @@ function bridgeRuntime(capabilities) {
   assertBridgeCommit(capabilities.bridgeCommit);
   return {
     mode: needsCompatibilityOverlay
-      ? "capability-overlay"
-      : "verified-snapshot",
+      ? "native-result-and-capability-overlay"
+      : "native-result-overlay",
     root: runtimeRoot,
     script: path.join(runtimeRoot, "scripts", "grok-bridge.mjs"),
     digest: expectedDigest
@@ -633,7 +644,8 @@ function passthrough(command, args, env = childEnvironment()) {
     cwd: process.cwd(),
     env,
     stdio: "inherit",
-    windowsHide: false
+    // Keep redirected background jobs from opening a Windows Terminal window.
+    windowsHide: process.stdin.isTTY !== true
   });
   child.on("error", (error) => fail(error.message));
   child.on("close", (code) => process.exit(code ?? 1));
